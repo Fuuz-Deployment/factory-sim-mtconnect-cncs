@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { normalizeConfig, validateConfig, Simulator } from '@plant-sim/sim-core';
+import { normalizeConfig, validateConfig, Simulator } from '@fuuz-sims/sdk';
 import { validateAddress, buildModel } from '../src/mtc/devices.mjs';
 import { validateSettings } from '../src/main.mjs';
 import { Feed } from '../src/mtc/feed.mjs';

@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import net from 'node:net';
-import { Simulator } from '@plant-sim/sim-core';
+import { Simulator } from '@fuuz-sims/sdk';
 import { Feed } from '../src/mtc/feed.mjs';
 import { ShdrAdapter, shdrLine, shdrValue } from '../src/mtc/shdr.mjs';
 import { Machine } from '../src/machine.mjs';
