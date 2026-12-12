@@ -79,7 +79,7 @@ docker build -f apps/mtconnect-cnc/Dockerfile -t plant-sim/mtconnect-cnc:0.1.0 .
 ```
 
 ## Connecting to Fuuz
-Fuuz has no MTConnect driver. [fuuz/](fuuz/README.md) is an installable package that polls the agents
+Fuuz has no MTConnect driver. [fuuz/](https://github.com/Fuuz-Deployment/fuuz-plant-sim/tree/main/sims/apps/mtconnect-cnc/fuuz/README.md) is an installable package that polls the agents
 with the gateway's HTTP Client driver (edge flow, every 5 s), posts each machine's snapshot into a device
 subscription on the gateway's HTTP Server, and includes an example backend flow that listens to them.
 Install it with `node apps/mtconnect-cnc/fuuz/install.mjs --apply` (or `--emit <dir>` for the API Explorer).
