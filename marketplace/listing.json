@@ -6,11 +6,15 @@
     "categories": [
       "Manufacturing"
     ],
-    "heroImage": {
-      "image": "images/main.png",
+    "mainImage": {
+      "file": "images/main.png",
       "alt": "Factory Sim MTConnect CNCs: the CNC machines (MTConnect) simulator, a Fuuz package"
     },
-    "description": "CNC machines served as MTConnect agents. This package connects it to Fuuz: it adds 6 devices, 4 device subscriptions, 9 data flows and 4 screens to your tenant, bound to the device gateway the Factory Simulation Suite installs and pairs as sims-gateway.\n\nUse it to machine monitoring on MTConnect, which Fuuz reads with flows. The simulator runs in Docker on your own computer, on its native protocol and port, with a web page to watch it run and to inject faults, so you can build, test, demo and teach without a real plant.\n\nInstall the simulator with the Factory Simulation Suite installer (Windows, macOS or Linux), pair its gateway with your tenant once, then install this package into the same tenant.",
+    "description": [
+      "CNC machines served as MTConnect agents. This package connects it to Fuuz: it adds 6 devices, 4 device subscriptions, 9 data flows and 4 screens to your tenant, bound to the device gateway the Factory Simulation Suite installs and pairs as sims-gateway.",
+      "Use it to machine monitoring on MTConnect, which Fuuz reads with flows. The simulator runs in Docker on your own computer, on its native protocol and port, with a web page to watch it run and to inject faults, so you can build, test, demo and teach without a real plant.",
+      "Install the simulator with the Factory Simulation Suite installer (Windows, macOS or Linux), pair its gateway with your tenant once, then install this package into the same tenant."
+    ],
     "highlights": [
       {
         "title": "Ready-made devices on sims-gateway",
@@ -24,7 +28,8 @@
         "title": "Equipment that answers like the real thing",
         "body": "Machine monitoring on MTConnect, which Fuuz reads with flows."
       }
-    ]
+    ],
+    "screenshots": []
   },
   "pricing": {
     "model": "free",
@@ -59,7 +64,7 @@
         "image": ""
       },
       {
-        "text": "Install this package into the same tenant.",
+        "text": "Install this package (Plant Sim MTConnect CNCs@1.2.3.fuuz) into the same tenant.",
         "image": ""
       },
       {
