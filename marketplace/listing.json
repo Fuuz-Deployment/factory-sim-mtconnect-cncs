@@ -30,7 +30,16 @@
         "body": "Factory Sim MTConnect CNCs Package adds the devices, data flows and FANUC Lathe Dashboard, already pointed at this simulator."
       }
     ],
-    "screenshots": []
+    "screenshots": [
+      {
+        "file": "images/photo-1.jpg",
+        "caption": "Reference photo: a CNC machining center milling aluminum. Photo: aluminum Zheng ji on Unsplash."
+      },
+      {
+        "file": "images/photo-2.jpg",
+        "caption": "Reference photo: a CNC spindle cutting a part. Photo: Jelifer Maniago on Unsplash."
+      }
+    ]
   },
   "pricing": {
     "model": "free",
