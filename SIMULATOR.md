@@ -1,6 +1,6 @@
 # mtconnect-cnc: MTConnect CNC simulator
 
-One CNC machine per container, served as an MTConnect agent that a client (Fuuz gateway, Kepware,
+CNC machines, each served as its own MTConnect agent that a client (Fuuz gateway, Kepware,
 MTConnect.NET, a dashboard polling `/current`) reads as it would read the real machine.
 Research behind every id, type and alarm: [PROTOCOL.md](PROTOCOL.md). Plan: ../../PLAN.md §4.3.
 
@@ -13,8 +13,14 @@ Research behind every id, type and alarm: [PROTOCOL.md](PROTOCOL.md). Plan: ../.
 | `mori-nhx5000` | Mori Seiki NHX 5000 horizontal, MAPPS | cppagent 2.8 | 5000 | 1.3 |
 | `mori-nlx2500` | Mori Seiki NLX 2500 lathe, MAPPS | cppagent 2.8 | 5000 | 1.3 |
 
-Compose runs four by default (PLAN §5): `cnc-fanuc-lathe` 172.30.0.21 (host 5021, UI 7021),
-`cnc-haas-vf2` .22 (5022, 7022), `cnc-haas-st20` .23 (5023, 7023), `cnc-mori-nhx5000` .24 (5024, 7024).
+The fuuz-sim app runs four in one process (`src/launch.mjs`, below), all on the Node agent (`AGENT_BACKEND=node`):
+
+| Id | Preset | Agent | UI | From the Fuuz gateway (in Docker) |
+|---|---|---|---|---|
+| `fanuc-lathe` | `fanuc-0i-tf-lathe` | http://localhost:5021 | 7021 | `http://host.docker.internal:5021` |
+| `haas-vf2` | `haas-vf2-ngc` | http://localhost:5022 | 7022 | `http://host.docker.internal:5022` |
+| `haas-st20` | `haas-st20-ngc` | http://localhost:5023 | 7023 | `http://host.docker.internal:5023` |
+| `mori-nhx5000` | `mori-nhx5000` | http://localhost:5024 | 7024 | `http://host.docker.internal:5024` |
 
 ## How it is put together
 
@@ -24,8 +30,8 @@ Compose runs four by default (PLAN §5): `cnc-fanuc-lathe` 172.30.0.21 (host 502
                                                     HTTP front :5000 / :8082 (faults, clients, log) ◀┘
 ```
 
-- **FANUC and Mori**: the official agent (`mtconnect/agent:2.8.0.6`, Apache-2.0, copied into the
-  image) does all of MTConnect (buffer, sequences, streaming, XPath, JSON). We generate its
+- **FANUC and Mori**: the official agent (`mtconnect/agent:2.8.0.6`, Apache-2.0, when its `mtcagent` binary
+  is installed and `AGENT_BACKEND` allows it) does all of MTConnect (buffer, sequences, streaming, XPath, JSON). We generate its
   `agent.cfg` and `Devices.xml` from the config and feed it SHDR. FANUC CNCs never host an agent
   themselves (a PC runs adapter + agent), so this is the realistic shape.
 - **Haas**: the NGC's built-in agent is not cppagent, so a small Node agent reproduces it from the
@@ -33,8 +39,10 @@ Compose runs four by default (PLAN §5): `cnc-fanuc-lathe` 172.30.0.21 (host 502
   `dev1` / name = model / uuid `000`, Haas' own component element names (`Contourcontrol`,
   `Linearrotary`, `Pathposition`…) and ids (`rstat`, `mode`, `ncprog`, `m30c1`, `sspeed`,
   `xyzact`, `mcond`, `aalarms`), a `<Source>` on every data item, no Path / Linear / Door.
-- **Fallback**: without the cppagent binary (running natively on Windows), FANUC and Mori presets
-  are served by the Node agent with standard headers. The Device page's log says so.
+- **Fallback**: without the cppagent binary, or with `AGENT_BACKEND=node` (what the fuuz-sim app sets), FANUC
+  and Mori presets are served by the Node agent with standard headers. The Device page's log says so. What
+  cppagent adds on top: an Agent device in the probe, its own header `version` (`2.8.0.6`), `ASSET_CHANGED` /
+  `ASSET_REMOVED` items, JSON output (`format=json`), full XPath and its browser view (below).
 
 ## The machine model
 - The core's state model (Running, Idle, Setup, FeedHold, Alarm) drives generators: positions,
@@ -74,9 +82,19 @@ Scenarios per preset: servo overload, E-stop, feed hold, adapter drop, power cyc
 node src/main.mjs                                     # preset fanuc-0i-tf-lathe; UI :8080, agent :5000 (Node fallback here)
 PRESET=haas-vf2-ngc PROTOCOL_PORT=8082 node src/main.mjs
 curl http://localhost:8082/VF-2/current
-npm test                                              # 20 tests; the 2 cppagent ones need the image (below)
-docker build -f apps/mtconnect-cnc/Dockerfile -t plant-sim/mtconnect-cnc:0.1.0 .   # from sims/
+npm test                                              # the 2 cppagent tests run only where mtcagent is installed
+npm start                                             # node src/launch.mjs: the machines named in INSTANCES
 ```
+
+`npm ci` first (Node.js 22 or newer). Environment: `PROTOCOL_PORT` (agent port, default the preset's), `AGENT_BACKEND`
+(`auto`, `node`, `cppagent`), `MTCAGENT_BIN`, `AGENT_DIR`, `SHDR_PORT`, `CPPAGENT_PORT`, `ADVERTISE_HOST` /
+`ADVERTISE_PORT`, plus the core's `UI_PORT`, `PRESET`, `STATE_FILE`, `DEVICE_NAME`, `SEED`, `TIME_FACTOR`.
+
+`src/launch.mjs` runs several machines in one process: `INSTANCES` names them (a comma list), `<ID>_<NAME>` sets
+`<NAME>` for one machine only (e.g. `HAAS_VF2_PROTOCOL_PORT=5022`), and everything else applies to all. The first
+machine takes `UI_PORT`; the others need `<ID>_UI_PORT`. Each keeps its config in `<folder of STATE_FILE>/<id>/`.
+Without `INSTANCES` it runs one machine from the plain environment. The fuuz-sim app starts it with the environment
+in [install/sim.json](install/sim.json) (the table at the top).
 
 ## Connecting to Fuuz
 Fuuz has no MTConnect driver. [fuuz/](https://github.com/Fuuz-Deployment/fuuz-plant-sim/tree/main/sims/apps/mtconnect-cnc/fuuz/README.md) is an installable package that polls the agents

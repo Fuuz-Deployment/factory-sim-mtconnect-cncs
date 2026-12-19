@@ -1,8 +1,8 @@
-# mtconnect-cnc acceptance (run on the host, against the compose stack)
+# mtconnect-cnc acceptance (run on the host)
 
-Start: `docker compose -f apps/mtconnect-cnc/docker-compose.yml up -d --build` (from sims/), or the
-root compose. Agents: FANUC lathe `http://<host>:5021`, Haas VF-2 `:5022`, Haas ST-20 `:5023`,
-Mori NHX 5000 `:5024` (on the plant-floor network: 172.30.0.21–.24 at 5000 / 8082 / 8082 / 5000).
+Start: turn it on in the fuuz-sim dashboard, or from source `npm start` with the environment in install/sim.json.
+Agents: FANUC lathe `http://localhost:5021`, Haas VF-2 `:5022`, Haas ST-20 `:5023`, Mori NHX 5000 `:5024`; from
+the Fuuz gateway (in Docker) the same ports on `host.docker.internal`.
 
 ## 1. Any HTTP client (curl / browser)
 - [ ] `/probe` on each machine: FANUC shows an Agent device + Device `LATHE-01` (schema 2.0); Haas
@@ -27,10 +27,10 @@ Mori NHX 5000 `:5024` (on the plant-floor network: 172.30.0.21–.24 at 5000 / 8
 - [ ] Kepware / TOP Server MTConnect Client: automatic tag generation from probe, CURRENT reads.
 - [ ] MTConnect.NET (not available in this environment, not run): streaming and polling modes,
       instanceId change handling after a rename or power cycle.
-- [ ] cppagent's own viewer: `http://<host>:5021/` styles (FANUC / Mori presets).
+- [ ] cppagent's own viewer: `http://localhost:5021/` styles (FANUC / Mori presets, only where cppagent is installed).
 
 ## Verified here (not on the host)
 - `npm test`: Haas-style agent end to end over HTTP, SHDR adapter against a fake agent, preset
-  validation and cppagent file generation; 2 Docker tests against the built image (cppagent path:
+  validation and cppagent file generation; 2 cppagent tests where `mtcagent` is installed (cppagent path:
   probe, live values, alarm → Fault 500, adapter drop → UNAVAILABLE, rename → new instanceId).
 - Not verified: any Fuuz driver, Kepware, MTConnect.NET, a real Haas / MAPPS capture.
