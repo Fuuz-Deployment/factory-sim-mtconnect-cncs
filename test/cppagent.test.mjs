@@ -1,32 +1,23 @@
 /*
- * The real cppagent path, in the built image (FANUC lathe preset): SHDR adapter → mtcagent → our
- * HTTP front. Skipped unless docker and the image plant-sim/mtconnect-cnc:0.1.0 are available
- * (build it from sims/: docker build -f apps/mtconnect-cnc/Dockerfile -t plant-sim/mtconnect-cnc:0.1.0 .).
- * Set MTC_DOCKER_TEST=0 to skip it anyway.
+ * The real cppagent path (FANUC lathe preset): SHDR adapter → mtcagent → our HTTP front. Runs when the
+ * cppagent binary (mtconnect/agent 2.8) is installed at MTCAGENT_BIN (default /usr/bin/mtcagent); skipped
+ * otherwise, where the Node agent serves every preset (haas-agent.test.mjs, shdr.test.mjs).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { get, api, sleep, observations, header, parser } from './lib.mjs';
+import { cppagentAvailable } from '../src/mtc/cppagent.mjs';
+import { startApp, get, api, sleep, observations, header, parser } from './lib.mjs';
 
-const IMAGE = 'plant-sim/mtconnect-cnc:0.1.0';
-const NAME = 'mtc-test-npm-' + process.pid;
-const UIP = 17391, AGP = 15391;
-
-function dockerReady() {
-  if (process.env.MTC_DOCKER_TEST === '0') { return 'MTC_DOCKER_TEST=0'; }
-  try { execFileSync('docker', ['image', 'inspect', IMAGE], { stdio: 'ignore', timeout: 15000 }); return null; } catch { return `docker or the image ${IMAGE} is not available`; }
-}
-const skip = dockerReady() || false;   /* node:test treats skip: null as "skip" */
-const U = `http://127.0.0.1:${UIP}`, A = `http://127.0.0.1:${AGP}`;
+const skip = cppagentAvailable() ? false : `cppagent is not installed (MTCAGENT_BIN, default /usr/bin/mtcagent)`;
+let app, U, A;
 
 before(async () => {
   if (skip) { return; }
-  execFileSync('docker', ['rm', '-f', NAME], { stdio: 'ignore' });
-  execFileSync('docker', ['run', '-d', '--name', NAME, '-e', 'PRESET=fanuc-0i-tf-lathe', '-e', 'PROTOCOL_PORT=5000', '-p', `127.0.0.1:${UIP}:8080`, '-p', `127.0.0.1:${AGP}:5000`, IMAGE], { stdio: 'ignore' });
+  app = await startApp('fanuc-0i-tf-lathe', { backend: 'cppagent' });
+  U = app.ui; A = app.agentUrl;
   for (let i = 0; i < 60; i++) { try { const r = await get(A + '/current', { timeout: 1000 }); if (r.status === 200 && /dataItemId="avail"[^>]*>AVAILABLE</.test(r.text)) { break; } } catch { /* starting */ } await sleep(500); }
 });
-after(() => { if (!skip) { execFileSync('docker', ['rm', '-f', NAME], { stdio: 'ignore' }); } });
+after(async () => { if (app) { await app.stop(); } });
 
 test('cppagent serves the FANUC lathe (schema 2.0, Agent device, live values)', { skip }, async () => {
   const p = await get(A + '/probe');

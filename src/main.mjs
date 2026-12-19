@@ -1,5 +1,5 @@
 /*
- * mtconnect-cnc — one CNC machine per container, as an MTConnect agent (PLAN.md §4.3).
+ * mtconnect-cnc — one CNC machine per process, as an MTConnect agent (PLAN.md §4.3); src/launch.mjs runs several.
  *
  * Environment (besides the core's UI_PORT, PRESET, STATE_FILE, DEVICE_NAME, SEED, TIME_FACTOR):
  *   PROTOCOL_PORT   agent HTTP port (default: the preset's settings.port, 5000 FANUC / Mori, 8082 Haas)
@@ -65,19 +65,22 @@ export const meta = {
     { key: 'recoverState', label: 'State after the fault clears', type: 'text' },
     { key: 'executionWhenStopped', label: 'Execution when stopped', type: 'text', mono: true }
   ],
-  endpoints: sim => {
-    const s = sim.cfg.settings || {};
-    const p = env.ADVERTISE_PORT || env.PROTOCOL_PORT || s.port || 5000;
-    const base = `http://${ADVERTISE}:${p}`;
-    return [
-      { label: 'Probe', url: `${base}/probe` },
-      { label: 'Current', url: `${base}/current` },
-      { label: 'Sample', url: `${base}/sample?count=100` },
-      { label: 'Device path', url: `${base}/${sim.cfg.device.name}/current` }
-    ];
-  },
-  notes: 'One machine per simulator. Haas presets are served by a Haas-style Node agent (schema 1.2, sender NGC, buffer 333); FANUC and Mori presets by cppagent 2.8 behind the same port. Components are edited in Protocol settings → Edit as JSON (settings.components).'
+  endpoints: sim => endpointsFor(env, sim),
+  notes: 'One machine per simulator. Haas presets are served by a Haas-style Node agent (schema 1.2, sender NGC, buffer 333); FANUC and Mori presets by cppagent 2.8 behind the same port, or the Node agent where cppagent is not installed. Components are edited in Protocol settings → Edit as JSON (settings.components).'
 };
+
+/* the Device page's agent URLs, from this machine's environment (src/launch.mjs gives each machine its own) */
+function endpointsFor(e, sim) {
+  const s = sim.cfg.settings || {};
+  const p = e.ADVERTISE_PORT || e.PROTOCOL_PORT || s.port || 5000;
+  const base = `http://${e.ADVERTISE_HOST || ADVERTISE}:${p}`;
+  return [
+    { label: 'Probe', url: `${base}/probe` },
+    { label: 'Current', url: `${base}/current` },
+    { label: 'Sample', url: `${base}/sample?count=100` },
+    { label: 'Device path', url: `${base}/${sim.cfg.device.name}/current` }
+  ];
+}
 
 export function validateSettings(s, cfg) {
   const errs = [];
@@ -93,16 +96,16 @@ export function validateSettings(s, cfg) {
 }
 
 export async function main(overrides = {}) {
+  const e = overrides.env || env;
   const ctx = await startSim({
     app: { id: 'mtconnect-cnc', title: 'MTConnect CNC simulator', protocol: 'MTConnect', version: pkg.version },
     appDir: new URL('..', import.meta.url),
     defaultPreset: 'fanuc-0i-tf-lathe',
     validateAddress,
     validateSettings,
-    meta,
+    meta: { ...meta, endpoints: sim => endpointsFor(e, sim) },
     ...overrides
   });
-  const e = overrides.env || env;
   const dataDir = e.AGENT_DIR || (fs.existsSync('/data') ? '/data/agent' : path.join(os.tmpdir(), `mtconnect-cnc-${process.pid}`));
   const server = await startServer(ctx.sim, {
     port: overrides.protocolPort ?? (e.PROTOCOL_PORT ? +e.PROTOCOL_PORT : undefined),
